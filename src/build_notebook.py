@@ -37,7 +37,7 @@ import numpy as np
 import pandas as pd
 import matplotlib.pyplot as plt
 from scipy import stats
-from statsmodels.tsa.stattools import adfuller
+from statsmodels.tsa.stattools import adfuller, kpss
 from statsmodels.graphics.tsaplots import plot_acf, plot_pacf
 from statsmodels.tsa.seasonal import seasonal_decompose
 from statsmodels.tsa.arima.model import ARIMA
@@ -122,7 +122,17 @@ def run_adf(series, name, regression="c"):
 run_adf(df["Price"], "Price", "c")
 run_adf(df["Log_Price"], "Log_Price", "c")
 run_adf(df["Log_Price"], "Log_Price", "ct")
-run_adf(df["Diff_Log_Price"], "Diff_Log_Price", "c")""")
+run_adf(df["Diff_Log_Price"], "Diff_Log_Price", "c")
+
+def run_kpss(series, name, regression="c"):
+    res = kpss(series.dropna(), regression=regression, nlags="auto")
+    print(f"KPSS ({name}, reg='{regression}'): stat={res[0]:.4f}, p={res[1]:.4f}, lags={res[2]}")
+
+print("\\n--- KPSS Tests (H0: Stationary) ---")
+run_kpss(df["Price"], "Price", "c")
+run_kpss(df["Log_Price"], "Log_Price", "c")
+run_kpss(df["Log_Price"], "Log_Price", "ct")
+run_kpss(df["Diff_Log_Price"], "Diff_Log_Price", "c")""")
 
 code("""fig, axes = plt.subplots(2, 1, figsize=(10, 6.5), sharex=True)
 axes[0].plot(df.index, df["Log_Price"], color="#1f77b4", linewidth=1.5)
@@ -135,7 +145,7 @@ axes[1].set_ylabel("Monthly Log Return")
 plt.tight_layout()
 plt.show()""")
 
-md("""**Interpretation:** The ADF tests on $P_t$ ($p = 0.9811$) and $\\ln(P_t)$ ($p = 0.9105$ with constant; $p = 0.8401$ with constant and trend) fail to reject the null hypothesis of a unit root. After first differencing, the ADF statistic on $\\Delta \\ln(P_t)$ is $-12.3222$ ($p < 0.0001$), strongly rejecting the unit root and confirming $d = 1$.
+md("""**Interpretation:** The ADF tests on $P_t$ ($p = 0.9811$) and $\\ln(P_t)$ ($p = 0.9105$ with constant; $p = 0.8401$ with constant and trend) fail to reject the null hypothesis of a unit root. After first differencing, the ADF statistic on $\\Delta \\ln(P_t)$ is $-12.3222$ ($p < 0.0001$), strongly rejecting the unit root. Confirmatory KPSS tests ($H_0$: stationarity) reject stationarity for $P_t$ and $\\ln(P_t)$ ($p \\le 0.01$) but fail to reject stationarity for $\\Delta \\ln(P_t)$ ($\\text{stat} = 0.1464, p \\ge 0.10$), confirming $d = 1$.
 
 ---
 
@@ -210,7 +220,7 @@ axes[1, 1].set_title("Normal Q-Q Plot of Residuals")
 plt.tight_layout()
 plt.show()""")
 
-md("""**Interpretation:** The residuals have a mean indistinguishable from zero ($-0.000027$), and the Ljung-Box test at lags 10 ($p = 0.876$) and 20 ($p = 0.652$) confirms no remaining autocorrelation. The Jarque-Bera test ($p = 0.0038$) indicates mild leptokurtosis (fat tails), a common feature of financial returns. Overall, `ARIMA(0,1,1)` with drift is an adequate, parsimonious specification.
+md("""**Interpretation:** The residuals have a mean indistinguishable from zero ($-0.000027$), and the Ljung-Box test at lags 10 ($p = 0.876$) and 20 ($p = 0.652$) confirms no remaining autocorrelation. The Jarque-Bera test ($p = 0.0038$) indicates mild leptokurtosis (fat tails), a common feature of financial returns. **Why GARCH is needed:** Because ARIMA assumes constant variance ($\\sigma^2$), it cannot capture volatility clustering (time-varying conditional variance where large shocks follow large shocks); a GARCH extension would model this conditional heteroskedasticity to produce more accurate, time-varying confidence intervals. Overall, `ARIMA(0,1,1)` with drift is an adequate, parsimonious specification for the conditional mean.
 
 ---
 

@@ -5,7 +5,7 @@ import pandas as pd
 import matplotlib.pyplot as plt
 import seaborn as sns
 from scipy import stats
-from statsmodels.tsa.stattools import adfuller, acf, pacf
+from statsmodels.tsa.stattools import adfuller, kpss, acf, pacf
 from statsmodels.graphics.tsaplots import plot_acf, plot_pacf
 from statsmodels.tsa.seasonal import seasonal_decompose
 from statsmodels.tsa.arima.model import ARIMA
@@ -82,6 +82,17 @@ run_adf(df["Price"], "Price", "ct")
 run_adf(df["Log_Price"], "Log_Price", "c")
 run_adf(df["Log_Price"], "Log_Price", "ct")
 run_adf(df["Diff_Log_Price"], "Diff_Log_Price", "c")
+
+def run_kpss(series, name, regression="c"):
+    res = kpss(series.dropna(), regression=regression, nlags="auto")
+    print(f"KPSS ({name}, reg='{regression}'): stat={res[0]:.4f}, p={res[1]:.4f}, lags={res[2]}")
+    return res
+
+print("\n--- KPSS Stationarity Tests ---")
+run_kpss(df["Price"], "Price", "c")
+run_kpss(df["Log_Price"], "Log_Price", "c")
+run_kpss(df["Log_Price"], "Log_Price", "ct")
+run_kpss(df["Diff_Log_Price"], "Diff_Log_Price", "c")
 
 fig, axes = plt.subplots(2, 1, figsize=(10, 6.5), sharex=True)
 axes[0].plot(df.index, df["Log_Price"], color="#1f77b4", linewidth=1.5)

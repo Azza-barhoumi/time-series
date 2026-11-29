@@ -7,26 +7,92 @@
 \usepackage{geometry}
 \usepackage{hyperref}
 \usepackage{float}
-\geometry{margin=1in}
+\usepackage{fancyhdr}
+\usepackage{needspace}
+\usepackage{parskip}
+\usepackage{titlesec}
 
-\title{\textbf{Time Series Modeling and Forecasting of Monthly Gold Prices (2000--2026)}\\
-\large A Box-Jenkins ARIMA Approach}
-\author{Tunis Business School --- Senior Year (Finance / Business Administration)\\
-Course: Time Series Analysis and Forecasting}
-\date{November 2026}
+\geometry{margin=1in, top=1in, bottom=1in}
+\hypersetup{
+    colorlinks=true,
+    linkcolor=black,
+    citecolor=blue,
+    urlcolor=blue
+}
+
+\pagestyle{fancy}
+\fancyhf{}
+\fancyhead[L]{\small\textit{Time Series Analysis — Gold Price Forecasting}}
+\fancyhead[R]{\small\textit{Tunis Business School}}
+\fancyfoot[C]{\thepage}
+\renewcommand{\headrulewidth}{0.4pt}
+
+\titleformat{\section}{\large\bfseries}{\thesection.}{0.5em}{}
 
 \begin{document}
-\maketitle
+
+% ==============================================================================
+% COVER PAGE
+% ==============================================================================
+\begin{titlepage}
+    \centering
+    \begin{minipage}{0.45\textwidth}
+        \centering
+        \IfFileExists{figures/utunis_logo.png}{%
+            \includegraphics[height=2.2cm]{figures/utunis_logo.png}%
+        }{\fbox{\parbox[c][2.0cm][c]{3.8cm}{\centering\small University of Tunis Logo}}}
+    \end{minipage}
+    \hfill
+    \begin{minipage}{0.45\textwidth}
+        \centering
+        \IfFileExists{figures/tbs_logo.png}{%
+            \includegraphics[height=2.2cm]{figures/tbs_logo.png}%
+        }{\fbox{\parbox[c][2.0cm][c]{3.8cm}{\centering\small Tunis Business School Logo}}}
+    \end{minipage}
+
+    \vspace{1.2cm}
+    {\large\textsc{University of Tunis}}\\[0.2cm]
+    {\Large\textbf{Tunis Business School}}\\[0.3cm]
+    {\normalsize Senior Year — Finance / Business Administration}
+
+    \vspace{2.0cm}
+    \rule{\textwidth}{1.2pt}\\[0.5cm]
+    {\LARGE\textbf{Time Series Modeling and Forecasting of Monthly Gold Prices (2000--2026)}}\\[0.4cm]
+    {\large A Box-Jenkins ARIMA Approach}\\[0.3cm]
+    \rule{\textwidth}{1.2pt}
+
+    \vspace{2.0cm}
+    {\large\textbf{Course:} Time Series Analysis}\\[0.4cm]
+    {\large\textbf{Author:} Azza Barhoumi}
+
+    \vfill
+    {\large November 2026}
+\end{titlepage}
+
+% ==============================================================================
+% TABLE OF CONTENTS
+% ==============================================================================
+\pagenumbering{roman}
+\tableofcontents
+\clearpage
+
+% ==============================================================================
+% MAIN BODY
+% ==============================================================================
+\pagenumbering{arabic}
+\setcounter{page}{1}
 
 \begin{abstract}
-This study applies the Box-Jenkins methodology to model and forecast monthly gold prices (USD per troy ounce) from January 2000 to October 2026 ($N = 322$ observations). After stabilizing variance via a natural logarithm transformation and achieving weak stationarity through first differencing ($d = 1$), Augmented Dickey-Fuller (ADF) tests confirm that monthly log-returns are stationary ($p < 0.0001$). Comparing candidate ARIMA specifications on a 310-month training sample (January 2000 -- October 2025), we select an $\text{ARIMA}(0,1,1)$ model with drift based on both AIC ($-1174.97$) and BIC ($-1163.77$). Residual diagnostics confirm white-noise behavior (Ljung-Box $p = 0.876$ at lag 10, $p = 0.652$ at lag 20). Over a 12-month out-of-sample holdout horizon (November 2025 -- October 2026), the model achieves a Root Mean Square Error (RMSE) of \$388.69, a Mean Absolute Error (MAE) of \$328.47, and a Mean Absolute Percentage Error (MAPE) of 7.21\%, with 11 of 12 actual observations falling within the 95\% confidence intervals.
+This study applies the Box-Jenkins methodology to model and forecast monthly gold prices (USD per troy ounce) from January 2000 to October 2026 ($N = 322$ observations). After stabilizing variance via a natural logarithm transformation and achieving weak stationarity through first differencing ($d = 1$), Augmented Dickey-Fuller (ADF) and Kwiatkowski-Phillips-Schmidt-Shin (KPSS) tests confirm that monthly log-returns are stationary (ADF $p < 0.0001$; KPSS $p \ge 0.10$). Comparing candidate ARIMA specifications on a 310-month training sample (January 2000 -- October 2025), we select an $\text{ARIMA}(0,1,1)$ model with drift based on both AIC ($-1174.97$) and BIC ($-1163.77$). Residual diagnostics confirm white-noise behavior (Ljung-Box $p = 0.876$ at lag 10, $p = 0.652$ at lag 20). Over a 12-month out-of-sample holdout horizon (November 2025 -- October 2026), the model achieves a Root Mean Square Error (RMSE) of \$388.69, a Mean Absolute Error (MAE) of \$328.47, and a Mean Absolute Percentage Error (MAPE) of 7.21\%, with 11 of 12 actual observations falling within the 95\% confidence intervals.
 \end{abstract}
 
+\needspace{10\baselineskip}
 \section{Introduction and Research Question}
 Gold occupies a unique position in global financial markets as a monetary reserve asset, an inflation hedge, and a safe-haven instrument during periods of macroeconomic or geopolitical stress. For corporate treasurers, commodity-exposed firms, and institutional portfolio managers, reliable short- to medium-term gold price forecasts support hedging decisions, working-capital planning, and risk-adjusted asset allocation.
 
 This project addresses the following forecasting question: \textit{Can a univariate Box-Jenkins ARIMA model accurately forecast monthly gold prices (USD per troy ounce) over a 12-month horizon (November 2025 -- October 2026), and how useful are its point forecasts and 95\% confidence intervals for financial decision-making?}
 
+\needspace{10\baselineskip}
 \section{Dataset Description and Economic Context}
 The dataset consists of monthly gold prices in U.S. dollars per troy ounce, retrieved from the \texttt{datasets/gold-prices} repository (compiled from World Gold Council and London Bullion Market Association historical records). To focus on the modern free-floating financial market regime, we restrict the sample to \textbf{January 2000 -- October 2026}, yielding $N = 322$ chronological monthly observations with zero missing values and zero duplicate timestamps.
 
@@ -36,6 +102,7 @@ We partition the series chronologically into:
     \item \textbf{Holdout test sample:} November 2025 -- October 2026 ($h = 12$ observations).
 \end{itemize}
 
+\clearpage
 \section{Exploratory Data Analysis}
 Table~\ref{tab:desc} summarizes the descriptive statistics of the monthly gold price series $P_t$. Over the 26-year sample, gold prices rose from a minimum of \$260.00/oz (early 2001) to a maximum of \$5,020.00/oz (February 2026), with a mean of \$1,326.39/oz and a standard deviation of \$923.60/oz.
 
@@ -56,18 +123,19 @@ Figure~\ref{fig:series} displays the raw time series, revealing a pronounced upw
 
 \begin{figure}[H]
 \centering
-\includegraphics[width=0.88\textwidth]{../figures/01_gold_price_series.png}
+\includegraphics[width=0.82\textwidth]{figures/01_gold_price_series.png}
 \caption{Monthly Gold Price (USD per Troy Ounce), Jan 2000 -- Oct 2026.}
 \label{fig:series}
 \end{figure}
 
 \begin{figure}[H]
 \centering
-\includegraphics[width=0.88\textwidth]{../figures/02_decomposition.png}
+\includegraphics[width=0.82\textwidth]{figures/02_decomposition.png}
 \caption{Multiplicative Classical Decomposition of Monthly Gold Prices.}
 \label{fig:decomp}
 \end{figure}
 
+\clearpage
 \section{Stationarity Analysis and Transformations}
 Weak (second-order) stationarity requires a process $\{y_t\}$ to have a constant mean $E(y_t) = \mu$, a constant finite variance $\text{Var}(y_t) = \sigma^2 < \infty$, and an autocovariance $\gamma_k = \text{Cov}(y_t, y_{t-k})$ that depends only on the lag $k$. Because gold price volatility scales with the price level, we apply a natural logarithm transformation $y_t = \ln(P_t)$ (supported by an optimal Box-Cox parameter $\lambda = 0.2027$), followed by first differencing:
 \begin{equation}
@@ -75,35 +143,37 @@ Weak (second-order) stationarity requires a process $\{y_t\}$ to have a constant
 \end{equation}
 where $B$ is the backshift operator.
 
-Table~\ref{tab:adf} reports the Augmented Dickey-Fuller (ADF) unit-root tests. Both $P_t$ and $\ln(P_t)$ fail to reject the unit-root null hypothesis ($p > 0.74$), whereas $\Delta \ln(P_t)$ strongly rejects the null ($p < 0.0001$), confirming that $\ln(P_t)$ is integrated of order one, $I(1)$, and $d = 1$.
+Table~\ref{tab:adf} reports the Augmented Dickey-Fuller (ADF) unit-root tests alongside confirmatory Kwiatkowski-Phillips-Schmidt-Shin (KPSS) stationarity tests ($H_0$: stationarity). Both $P_t$ and $\ln(P_t)$ fail to reject the ADF unit-root null ($p > 0.74$) and reject the KPSS stationarity null ($p \le 0.01$). In contrast, $\Delta \ln(P_t)$ strongly rejects the ADF unit root ($p < 0.0001$) and fails to reject KPSS stationarity ($\text{stat} = 0.1464$, $p \ge 0.10$), confirming that $\ln(P_t)$ is $I(1)$ and $d = 1$.
 
 \begin{table}[H]
 \centering
-\caption{Augmented Dickey-Fuller (ADF) Stationarity Test Results}
+\caption{ADF and KPSS Stationarity Test Results}
 \label{tab:adf}
 \begin{tabular}{llccc}
 \toprule
-Series & Deterministic Terms & ADF Statistic & $p$-value & Conclusion \\
+Series & Deterministic Terms & ADF Stat ($p$-val) & KPSS Stat ($p$-val) & Conclusion \\
 \midrule
-$P_t$ & Constant & 0.3904 & 0.9811 & Non-stationary \\
-$P_t$ & Constant + Trend & $-1.7163$ & 0.7436 & Non-stationary \\
-$\ln(P_t)$ & Constant & $-0.3974$ & 0.9105 & Non-stationary \\
-$\ln(P_t)$ & Constant + Trend & $-1.4673$ & 0.8401 & Non-stationary \\
-$\Delta \ln(P_t)$ & Constant & $-12.3222$ & $<0.0001$ & Stationary ($d=1$) \\
+$P_t$ & Constant & 0.3904 (0.9811) & 2.0238 ($\le 0.01$) & Non-stationary \\
+$P_t$ & Constant + Trend & $-1.7163$ (0.7436) & --- & Non-stationary \\
+$\ln(P_t)$ & Constant & $-0.3974$ (0.9105) & 2.3856 ($\le 0.01$) & Non-stationary \\
+$\ln(P_t)$ & Constant + Trend & $-1.4673$ (0.8401) & 0.3814 ($\le 0.01$) & Non-stationary \\
+$\Delta \ln(P_t)$ & Constant & $-12.3222$ ($<0.0001$) & 0.1464 ($\ge 0.10$) & Stationary ($d=1$) \\
 \bottomrule
 \end{tabular}
 \end{table}
 
+\clearpage
 \section{Model Identification}
 Figure~\ref{fig:acf_diff} shows the sample ACF and PACF of the stationary series $\Delta \ln(P_t)$. Both functions exhibit a modest significant spike at lag 1 and negligible structure at higher lags. In Box-Jenkins identification, a single spike at lag 1 in the ACF suggests an $\text{MA}(1)$ component, while a single spike at lag 1 in the PACF suggests an $\text{AR}(1)$ component. We therefore consider low-order candidate models around $d = 1$ with a drift term: $\text{ARIMA}(0,1,0)$, $\text{ARIMA}(1,1,0)$, $\text{ARIMA}(0,1,1)$, $\text{ARIMA}(1,1,1)$, $\text{ARIMA}(2,1,0)$, and $\text{ARIMA}(0,1,2)$.
 
 \begin{figure}[H]
 \centering
-\includegraphics[width=0.90\textwidth]{../figures/05_acf_pacf_diff.png}
+\includegraphics[width=0.88\textwidth]{figures/05_acf_pacf_diff.png}
 \caption{Sample ACF and PACF of Stationary Monthly Log-Returns $\Delta \ln(P_t)$.}
 \label{fig:acf_diff}
 \end{figure}
 
+\needspace{14\baselineskip}
 \section{Parameter Estimation}
 All candidate models are estimated by maximum likelihood on the training sample ($n = 310$) using Python's \texttt{statsmodels} library. Table~\ref{tab:models} compares their log-likelihood, Akaike Information Criterion (AIC), and Bayesian Information Criterion (BIC).
 
@@ -131,42 +201,44 @@ $\text{ARIMA}(0,1,1)$ with drift achieves both the lowest AIC ($-1174.97$) and t
 \end{equation}
 where both the drift ($\mu = 0.0087$, $z = 3.555$, $p < 0.001$) and the MA(1) parameter ($\theta_1 = 0.1898$, $z = 3.657$, $p < 0.001$) are highly significant, and $|\theta_1| < 1$ satisfies invertibility.
 
+\clearpage
 \section{Diagnostic Checking and Model Selection}
 Diagnostic checks on the $\text{ARIMA}(0,1,1)$ residuals (Figure~\ref{fig:diag}) confirm that the model adequately captures the linear dynamics of the series:
 \begin{itemize}
     \item \textbf{Zero Mean:} The residual mean is $-0.000027$ ($\text{SD} = 0.0359$).
     \item \textbf{No Autocorrelation:} The Ljung-Box portmanteau test yields $Q(10) = 5.22$ ($p = 0.876$) and $Q(20) = 17.02$ ($p = 0.652$), failing to reject the null hypothesis of white-noise residuals.
-    \item \textbf{Normality:} The Jarque-Bera test ($JB = 11.17$, $p = 0.0038$) indicates mild leptokurtosis (fat tails), a well-known stylized fact of financial asset returns.
+    \item \textbf{Normality \& Volatility:} The Jarque-Bera test ($JB = 11.17$, $p = 0.0038$) indicates mild leptokurtosis (fat tails), a well-known stylized fact of financial asset returns. Because ARIMA assumes constant variance ($\sigma^2$), it cannot capture volatility clustering (time-varying conditional variance where large shocks follow large shocks); a GARCH model is therefore needed to model conditional heteroskedasticity and produce more accurate, time-varying confidence intervals.
 \end{itemize}
 
 \begin{figure}[H]
 \centering
-\includegraphics[width=0.90\textwidth]{../figures/06_diagnostics.png}
+\includegraphics[width=0.86\textwidth]{figures/06_diagnostics.png}
 \caption{Residual Diagnostics for $\text{ARIMA}(0,1,1)$ with Drift.}
 \label{fig:diag}
 \end{figure}
 
+\clearpage
 \section{Forecasting and Accuracy Evaluation}
 Under the Minimum Mean-Square-Error (MMSE) principle, the optimal $h$-step-ahead forecast $\hat{y}_{T+h|T}$ is the conditional expectation $E(y_{T+h} \mid y_T, y_{T-1}, \dots)$. Because the model is estimated on $\ln(P_t)$, point forecasts and 95\% confidence intervals are exponentiated back to USD/oz. As horizon $h$ increases, forecast error variance grows, causing the confidence intervals to widen.
 
 Over the 12-month holdout period (November 2025 -- October 2026), the model achieves:
 \begin{itemize}
-    \item \textbf{RMSE:} \$388.69
-    \item \textbf{MAE:} \$328.47
-    \item \textbf{MAPE:} 7.21\%
+    \item \textbf{RMSE:} \$388.69 \quad | \quad \textbf{MAE:} \$328.47 \quad | \quad \textbf{MAPE:} 7.21\%
 \end{itemize}
 Figure~\ref{fig:forecast} shows that 11 of the 12 actual monthly prices fall inside the 95\% confidence interval; only the February 2026 spike to \$5,020.00/oz slightly exceeds the upper bound (\$5,007.34/oz).
 
 \begin{figure}[H]
 \centering
-\includegraphics[width=0.90\textwidth]{../figures/07_forecast_vs_actual.png}
+\includegraphics[width=0.88\textwidth]{figures/07_forecast_vs_actual.png}
 \caption{12-Month Out-of-Sample Gold Price Forecast vs. Actuals (Nov 2025 -- Oct 2026).}
 \label{fig:forecast}
 \end{figure}
 
+\needspace{12\baselineskip}
 \section{Economic Interpretation and Discussion}
 The $\text{ARIMA}(0,1,1)$ with drift specification indicates that monthly gold log-returns exhibit a positive long-run drift of approximately $0.87\%$ per month ($\approx 10.4\%$ annualized) plus a short-lived one-month momentum effect ($\theta_1 = 0.19$). For a corporate treasurer or portfolio manager, a 7.21\% MAPE over a 12-month horizon provides a disciplined baseline for budgeting and hedging, while the widening 95\% confidence intervals (\$3,435.50 to \$6,081.71 by October 2026) quantify the substantial upside and downside risk inherent in commodity markets.
 
+\needspace{10\baselineskip}
 \section{Conclusion and Limitations}
 This study demonstrates that the Box-Jenkins methodology effectively models monthly gold prices, with $\text{ARIMA}(0,1,1)$ with drift passing all residual autocorrelation diagnostics and achieving a 7.21\% out-of-sample MAPE. Key limitations include: (1) univariate ARIMA models cannot incorporate exogenous macroeconomic drivers such as real interest rates, U.S. dollar strength, or geopolitical shocks; and (2) mild leptokurtosis in residuals suggests that volatility clustering (e.g., GARCH extensions) could further refine interval forecasts.
 
