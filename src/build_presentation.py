@@ -24,6 +24,52 @@ GREEN = RGBColor(0x2E, 0x7D, 0x32)
 
 speaker_notes_log = []
 
+# Speaker notes combine a concise presentation script with short defense cues.
+# They are embedded in the PowerPoint and exported to speaker_notes.md.
+SPEAKER_NOTES = {
+    1: """Good morning/afternoon. I am Azza Barhoumi, and this study models and forecasts monthly gold prices from January 2000 to October 2026 using the Box-Jenkins ARIMA framework. The central question is whether a transparent univariate model can provide useful 12-month point forecasts and uncertainty intervals. I will separate what the model does well—capturing the conditional mean—from what it cannot do, such as anticipating geopolitical shocks or fully modeling changing volatility.""",
+
+    2: """Gold is economically relevant because it functions as a safe-haven asset, an inflation hedge, and a central-bank reserve. Its forecast therefore matters for portfolio allocation, treasury planning, and hedging. Monthly frequency is a deliberate compromise: 322 observations are enough for estimation and diagnostics, while monthly aggregation reduces daily market microstructure noise; quarterly data would leave only about 106 observations. Data quality checks found no missing values, no duplicate dates, and a regular monthly-start frequency. The final 12 months are held out because the research question specifies a 12-month horizon. The split is chronological—310 training observations through October 2025 and 12 unseen observations afterward—so there is no look-ahead bias.
+
+Defense cue: an 80/20 split is not automatically preferable in time series; the test length should match the operational forecast horizon.""",
+
+    3: """The analysis follows the Box-Jenkins cycle rather than selecting a model in one step. First, exploratory analysis reveals trend, changing variance, and possible seasonality. Second, we transform the series so that the modeled component is stationary. Third, ACF and PACF patterns suggest a small set of candidate orders. Fourth, maximum-likelihood estimation, AIC/BIC, and residual diagnostics determine whether a candidate is adequate. Finally, forecasts are evaluated only on unseen data. This process is iterative: if residuals retained serial correlation, we would return to identification rather than accept the model. The guiding principle is parsimony—add complexity only when the data justify it.""",
+
+    4: """The raw series rises from roughly $260 per ounce to a maximum of $5,020, and the size of the fluctuations increases with the level. This indicates both a stochastic trend and level-dependent variance. The logarithm is therefore used mainly to stabilize proportional variability and make first differences interpretable as approximate monthly returns. Logging alone does not remove the trend, so it is not presented as the stationarity solution; differencing is still required. These plots are descriptive rather than causal: they show the statistical features the model must handle, but they do not explain why gold moved.""",
+
+    5: """A multiplicative decomposition is appropriate because any seasonal movement would be proportional to the price level. The estimated seasonal factor stays within about ±1% of 1.00, which is small relative to the trend and irregular variation. Gold may have calendar-related demand around holidays or jewelry seasons, but those effects are not material in this aggregate monthly sample. Forcing seasonal AR or MA terms would add parameters without clear evidence and could overfit. A SARIMA model could be tested as a robustness check, but the principle of parsimony supports the non-seasonal ARIMA specification used here.""",
+
+    6: """ARIMA requires the differenced series—not necessarily the original price level—to have a stable mean, variance, and autocovariance structure. The log transformation addresses scale-dependent variance; the Box-Cox estimate λ = 0.20 is close enough to the log region to support this interpretable choice. ADF and KPSS are used together because their null hypotheses are complementary: ADF tests a unit root, whereas KPSS tests stationarity. The rows marked c include an intercept; ct includes an intercept and deterministic trend. Even with ct, log price remains non-stationary, indicating a stochastic rather than merely deterministic trend. After one log difference, ADF rejects the unit root and KPSS fails to reject stationarity. Thus d = 1 is sufficient. A second difference would risk over-differencing, creating artificial negative autocorrelation and discarding useful information.
+
+Defense cue: Δln(P_t) is the monthly log return, so modeling differenced log prices is equivalent to modeling returns and then cumulating forecasts back to the price level.""",
+
+    7: """The ACF and PACF of Δln(P_t) both show a modest lag-one spike and little structure afterward. This is a genuine identification ambiguity: an ACF lag-one cutoff suggests MA(1), while a PACF lag-one cutoff suggests AR(1). Correlograms therefore generate candidates; they do not make the final selection. We compare ARIMA(1,1,0), ARIMA(0,1,1), a random walk with drift, and a few nearby low-order combinations. Higher orders are avoided because there is no persistent high-lag structure. Drift is included because the differenced log series has a positive mean; its statistical significance is then checked during estimation rather than assumed.""",
+
+    8: """All candidates are estimated by maximum likelihood on the 310-month training sample. ARIMA(0,1,1) with drift has the lowest AIC and BIC. The difference from ARIMA(1,1,0) is modest, but both criteria favor the MA model, both models are equally parsimonious, and the chosen model passes diagnostics. ARIMA(0,1,2) has a slightly higher log-likelihood, 590.81, but loses after its extra parameter is penalized. The random walk with drift was also tested and performs worse on AIC and BIC; however, that in-sample comparison does not replace an out-of-sample benchmark. Log-likelihood alone is insufficient because it tends to improve when parameters are added; AIC and BIC balance fit against complexity.
+
+The estimated equation is Δln(P_t) = 0.0087 + ε_t + 0.1898ε_(t−1). Drift is the constant in the differenced equation: expected log price grows by about 0.87% per month—about 10.4% by simple annualization, or roughly 11.0% compounded. Without drift, forecast increments eventually become zero and the long-horizon log forecast flattens; with drift, it rises linearly in logs. The positive MA coefficient means approximately 19% of a shock carries into the next month. Since |0.1898| < 1, the MA component is invertible and has a unique recoverable representation.""",
+
+    9: """A satisfactory conditional-mean model should leave residuals that resemble white noise. Their mean is essentially zero, and Ljung-Box p-values of 0.876 at lag 10 and 0.652 at lag 20 mean we fail to reject joint absence of autocorrelation. This supports the ARIMA specification for the linear mean. Jarque-Bera rejects normality, however, because the residuals have mild fat tails. That does not invalidate the mean equation, but it warns that normal-theory confidence intervals may understate tail risk.
+
+ARIMA and GARCH answer different questions: ARIMA models the conditional mean, while GARCH models time-varying conditional variance and volatility clustering. Fat tails motivate a GARCH or Student-t extension, but they do not by themselves prove clustering; an ARCH-LM test or the ACF of squared residuals should confirm it. I would reject or revise this ARIMA model if residual autocorrelation, systematic bias, or persistent holdout errors remained.""",
+
+    10: """The MMSE forecast is the conditional expectation given all information available at the forecast origin—the prediction that minimizes expected squared error. Forecasts are generated in log space because that is where variance is more stable, then converted back to dollars per ounce. A technical caveat is that exp of a log forecast is the median in levels under lognormal errors, not exactly the mean; a fully mean-unbiased level forecast would use a horizon-specific correction based on forecast-error variance. This is a small but valid refinement for future work.
+
+The integrated component causes uncertainty to accumulate across horizons, so the 95% interval widens rather than remaining constant. The 12-month horizon matches the business question and the untouched holdout. Beyond roughly 12–24 months, this univariate model increasingly becomes trend extrapolation with very wide uncertainty bands.""",
+
+    11: """The holdout results summarize different dimensions of error. RMSE, $388.69, gives extra weight to large misses; MAE, $328.47, is the typical absolute dollar error; and MAPE, 7.21%, expresses error relative to price and is easy for decision-makers to interpret. A single-digit MAPE is a useful baseline for a volatile asset, but it should not be called superior without a benchmark. Eleven of twelve actual prices fall within the 95% interval. With only 12 observations, 91.7% observed coverage is too small a sample to judge calibration precisely. The only miss—February 2026 at $5,020 versus a $5,007.34 upper bound—is slight and consistent with the fat-tail warning.
+
+Defense cue: the main evaluation gap is the absence of a naive random-walk-with-drift benchmark and a Diebold-Mariano comparison. A stronger design would also use rolling or expanding forecast origins rather than one holdout window.""",
+
+    12: """Economically, the model describes gold over this sample as a trending asset with modest one-month shock persistence, not as a strongly mean-reverting asset. The drift is a historical average, not a guaranteed return or a causal effect. For treasury planning, the point forecast offers a budgeting baseline, while the widening interval is more important for stress testing and hedging decisions. Decision-makers should therefore use the forecast as a risk envelope rather than a precise price target. The interpretation also assumes that the long-run drift is stable; a structural-break test would be needed to assess whether pre- and post-2020 regimes share the same trend.""",
+
+    13: """The model has four important limitations. First, it is univariate, so interest-rate surprises, dollar movements, inflation expectations, and geopolitical events appear only as unpredictable shocks. Second, one 12-month holdout is a single experiment. Third, the study does not yet compare forecast accuracy against a naive random walk with drift. Fourth, fat tails and direct log back-transformation can affect interval and mean-forecast calibration.
+
+The natural extensions follow directly: use rolling or expanding-window evaluation; compare against a naive benchmark with a Diebold-Mariano test; combine the mean equation with GARCH and possibly Student-t innovations; add real yields, DXY, and inflation expectations through ARIMAX or VAR; and test structural breaks. These are refinements to a transparent baseline, not reasons to discard it. The present scope is intentionally aligned with the course's Box-Jenkins framework.""",
+
+    14: """The qualified answer to the research question is yes: ARIMA(0,1,1) with drift provides a parsimonious and reproducible 12-month baseline. Log transformation and first differencing produce stationarity; AIC and BIC select the model; Ljung-Box tests show that its residuals contain no detectable linear autocorrelation; and the holdout MAPE is 7.21% with 11 of 12 observations inside the interval. The result should not be interpreted as an oracle or as proof that ARIMA beats a naive benchmark. Its value is transparency, diagnostic adequacy, and honest uncertainty quantification. More complex models—GARCH for variance and ARIMAX for macroeconomic drivers—should be added only when they deliver demonstrable improvement. Thank you; I welcome your questions.""",
+}
+
 
 def add_header(slide, section_tag, title_text, slide_num):
     # Top accent bar
@@ -197,8 +243,7 @@ pm2.text = "Course: Time Series Analysis and Forecasting  |  November 2026"
 pm2.font.size = Pt(14)
 pm2.font.color.rgb = BORDER
 
-set_notes(s1, 1, "Title Slide",
-          "Welcome to this presentation on modeling and forecasting monthly gold prices from January 2000 to October 2026 using the Box-Jenkins ARIMA methodology.")
+set_notes(s1, 1, "Title Slide", SPEAKER_NOTES[1])
 
 # ==============================================================================
 # SLIDE 2: PART I — ECONOMIC CONTEXT & RESEARCH QUESTION
@@ -219,8 +264,7 @@ add_card(s2, 8.1, 1.45, 4.6, 2.5, "Research & Forecasting Question",
 add_card(s2, 8.1, 4.25, 4.6, 2.2, "Data Quality Verified",
          "• 322 chronological monthly observations\n• 0 missing values\n• 0 duplicate timestamps\n• Consistent monthly frequency (MS)", NAVY)
 
-set_notes(s2, 2, "Economic Context & Research Question",
-          "Let's start with why gold matters. Gold is a premier safe-haven asset, an inflation hedge, and a reserve instrument for central banks. For corporate treasurers and portfolio managers, medium-term price forecasts inform hedging and asset allocation. We use 322 monthly observations from January 2000 to October 2026—focusing on the modern free-floating era—with zero missing values or duplicates. We hold out the final 12 months (Nov 2025 – Oct 2026) to rigorously test out-of-sample forecasting performance.")
+set_notes(s2, 2, "Economic Context & Research Question", SPEAKER_NOTES[2])
 
 # ==============================================================================
 # SLIDE 3: PART I — ANALYTICAL ROADMAP
@@ -246,8 +290,7 @@ p_n.font.size = Pt(15)
 p_n.font.italic = True
 p_n.font.color.rgb = SLATE
 
-set_notes(s3, 3, "Analytical Roadmap",
-          "This roadmap outlines our five-stage workflow, strictly following the Box-Jenkins cycle taught in the course.")
+set_notes(s3, 3, "Analytical Roadmap", SPEAKER_NOTES[3])
 
 # ==============================================================================
 # SLIDE 4: PART II — GETTING TO KNOW THE DATA (EDA)
@@ -265,8 +308,7 @@ add_table(s4, 8.05, 1.45, 4.7, 2.5,
 add_card(s4, 8.05, 4.2, 4.7, 2.4, "Key EDA Takeaways",
          "• Clear upward stochastic trend from $260 (2001) to $5,020 (Feb 2026).\n• Volatility expands as price level rises, motivating a log transformation.", NAVY)
 
-set_notes(s4, 4, "Exploratory Data Analysis",
-          "The raw series shows a strong upward trend and heteroskedasticity—price swings are much larger at $4,000/oz than at $300/oz. This directly motivates a variance-stabilizing log transformation.")
+set_notes(s4, 4, "Exploratory Data Analysis", SPEAKER_NOTES[4])
 
 # ==============================================================================
 # SLIDE 5: PART II — DECOMPOSITION & SEASONALITY CHECK
@@ -282,8 +324,7 @@ add_bullets(s5, 8.05, 1.5, 4.7, 5.0, [
     ("Modeling Decision:", "Because no meaningful calendar seasonality exists, seasonal ARIMA (SARIMA) is unnecessary; we proceed with non-seasonal ARIMA.")
 ], font_size=14)
 
-set_notes(s5, 5, "Component Analysis",
-          "Multiplicative decomposition shows that the seasonal factor is tiny (±1%). Respecting the principle of parsimony, we do not force a seasonal SARIMA model onto the data.")
+set_notes(s5, 5, "Component Analysis", SPEAKER_NOTES[5])
 
 # ==============================================================================
 # SLIDE 6: PART III — STATIONARITY & TRANSFORMATIONS
@@ -303,8 +344,7 @@ add_table(s6, 7.65, 1.4, 5.1, 2.6,
 add_card(s6, 7.65, 4.3, 5.1, 2.35, "Determining Differencing Order (d = 1)",
          "• ADF (H₀: unit root) & KPSS (H₀: stationary) give confirmatory evidence.\n• Box-Cox λ = 0.20 supports log transform y_t = ln(P_t).\n• Δy_t rejects unit root (ADF p < 0.0001) & passes KPSS (p ≥ 0.10) → d = 1.", GOLD)
 
-set_notes(s6, 6, "Stationarity & Transformations",
-          "Weak stationarity requires a constant mean, constant finite variance, and an autocovariance depending only on lag k. Both ADF (null: unit root) and KPSS (null: stationary) confirm that Price and Log Price are non-stationary. After taking the natural log (supported by Box-Cox lambda = 0.20) to stabilize variance and first differencing (d = 1), ADF strongly rejects the unit root (p < 0.0001) and KPSS fails to reject stationarity (p >= 0.10). This confirmatory evidence establishes d = 1.")
+set_notes(s6, 6, "Stationarity & Transformations", SPEAKER_NOTES[6])
 
 # ==============================================================================
 # SLIDE 7: PART IV — MODEL IDENTIFICATION
@@ -320,8 +360,7 @@ add_bullets(s7, 8.05, 1.5, 4.7, 5.2, [
     ("Candidate Models:", "We test low-order models with drift (trend='t'): ARIMA(0,1,0), (1,1,0), (0,1,1), (1,1,1), (2,1,0), and (0,1,2).")
 ], font_size=14)
 
-set_notes(s7, 7, "Model Identification",
-          "Inspecting the ACF and PACF of monthly log-returns reveals a single significant spike at lag 1, leading us to test low-order AR, MA, and ARMA candidates with d = 1 and drift.")
+set_notes(s7, 7, "Model Identification", SPEAKER_NOTES[7])
 
 # ==============================================================================
 # SLIDE 8: PART V — PARAMETER ESTIMATION & MODEL SELECTION
@@ -344,8 +383,7 @@ add_card(s8, 7.1, 1.4, 5.6, 2.5, "Estimated ARIMA(0,1,1) Equation",
 add_card(s8, 7.1, 4.15, 5.6, 2.3, "Selection Rationale",
          "ARIMA(0,1,1) with drift achieves both the lowest AIC (-1174.97) and lowest BIC (-1163.77), satisfies invertibility (|θ₁| < 1), and is highly parsimonious.", NAVY)
 
-set_notes(s8, 8, "Parameter Estimation",
-          "We estimate all six candidate models via Maximum Likelihood on the 310-month training sample. ARIMA(0,1,1) with drift wins on both AIC (-1174.97) and BIC (-1163.77). What does 'drift' mean? In an I(1) model, drift (mu = 0.0087) is the constant term in the differenced equation Δln(P_t) = mu + e_t + theta_1 e_{t-1}. It represents the average monthly growth rate (~0.87%/month, or ~10.4% annualized) of log gold prices. Without drift, multi-step forecasts would flatten out; with drift, they project the long-run upward trend.")
+set_notes(s8, 8, "Parameter Estimation", SPEAKER_NOTES[8])
 
 # ==============================================================================
 # SLIDE 9: PART VI — DIAGNOSTIC CHECKING
@@ -363,8 +401,7 @@ add_bullets(s9, 7.8, 1.45, 4.9, 5.2, [
     ("Verdict:", "ARIMA(0,1,1) with drift is adequate for the conditional mean.")
 ], font_size=14)
 
-set_notes(s9, 9, "Diagnostic Checking",
-          "In Stage 3, we check whether the residuals behave like white noise. The residual mean is -0.000027, and Ljung-Box tests at lags 10 (p = 0.876) and 20 (p = 0.652) confirm no remaining autocorrelation. However, the Jarque-Bera test (p = 0.0038) reveals mild leptokurtosis (fat tails). Why is GARCH needed? Because ARIMA assumes constant variance (sigma^2), it cannot capture volatility clustering—where large shocks are followed by large shocks. A GARCH model would capture this time-varying conditional variance for sharper confidence intervals.")
+set_notes(s9, 9, "Diagnostic Checking", SPEAKER_NOTES[9])
 
 # ==============================================================================
 # SLIDE 10: PART VII — FORECASTING SETUP & MMSE PRINCIPLE
@@ -381,8 +418,7 @@ add_card(s10, 6.8, 1.5, 5.9, 2.5, "Back-Transformation & Uncertainty",
 add_card(s10, 0.6, 4.3, 12.1, 2.1, "Chronological Out-of-Sample Evaluation",
          "• Training Sample: Jan 2000 – Oct 2025 (n = 310)  →  Model estimated strictly on training data.\n• Holdout Test Sample: Nov 2025 – Oct 2026 (h = 12)  →  Forecasts compared against actuals using RMSE, MAE, and MAPE.", NAVY)
 
-set_notes(s10, 10, "Forecasting Methodology",
-          "We generate 12-month-ahead MMSE forecasts on log-prices and exponentiate back to USD/oz, evaluating against the 12-month holdout sample.")
+set_notes(s10, 10, "Forecasting Methodology", SPEAKER_NOTES[10])
 
 # ==============================================================================
 # SLIDE 11: PART VII — OUT-OF-SAMPLE FORECAST RESULTS
@@ -399,8 +435,7 @@ add_table(s11, 8.35, 1.45, 4.4, 2.0,
 add_card(s11, 8.35, 3.75, 4.4, 2.7, "Forecast Interpretation",
          "• 11 of 12 actual monthly prices fall inside the 95% confidence interval.\n• Only Feb 2026 ($5,020/oz) slightly exceeded the upper bound ($5,007.34/oz).\n• End-of-horizon CI: $3,435.50 – $6,081.71.", NAVY)
 
-set_notes(s11, 11, "Forecast Evaluation",
-          "Evaluating our 12-month out-of-sample forecasts against actual holdout prices (Nov 2025 – Oct 2026), we achieve an RMSE of $388.69, MAE of $328.47, and MAPE of 7.21%. Crucially, 11 out of 12 actual monthly prices fall inside the 95% confidence interval; only the February 2026 spike to $5,020/oz slightly exceeded the upper bound of $5,007.34/oz.")
+set_notes(s11, 11, "Forecast Evaluation", SPEAKER_NOTES[11])
 
 # ==============================================================================
 # SLIDE 12: PART VIII — ECONOMIC INTERPRETATION
@@ -415,8 +450,7 @@ add_bullets(s12, 0.6, 1.5, 12.0, 5.0, [
     ("Portfolio Allocation:", "Realistic uncertainty bounds prevent overconfidence in point forecasts during volatile macro regimes.")
 ], font_size=16)
 
-set_notes(s12, 12, "Economic Interpretation",
-          "Translating our statistical results into finance: the model captures gold's ~10.4% annualized drift and one-month shock persistence, offering a practical baseline and risk envelope.")
+set_notes(s12, 12, "Economic Interpretation", SPEAKER_NOTES[12])
 
 # ==============================================================================
 # SLIDE 13: PART VIII — LIMITATIONS & EXTENSIONS
@@ -430,8 +464,7 @@ add_card(s13, 0.6, 1.6, 5.9, 4.5, "Current Limitations",
 add_card(s13, 6.8, 1.6, 5.9, 4.5, "Potential Extensions",
          "• Volatility Modeling: Fit ARMA-GARCH models to capture time-varying volatility clustering.\n\n• Multivariate Models: Incorporate macroeconomic covariates (real interest rates, USD index, inflation expectations) via ARIMAX or VAR.", GOLD)
 
-set_notes(s13, 13, "Limitations & Future Work",
-          "We honestly acknowledge two key limitations: univariate ARIMA omits exogenous macro drivers, and mild fat tails suggest GARCH extensions could refine interval forecasts.")
+set_notes(s13, 13, "Limitations & Future Work", SPEAKER_NOTES[13])
 
 # ==============================================================================
 # SLIDE 14: PART VIII — CONCLUSION
@@ -448,8 +481,7 @@ add_bullets(s14, 0.6, 3.6, 12.1, 3.0, [
     ("Final Takeaway:", "Box-Jenkins ARIMA provides a transparent, reproducible baseline for gold price forecasting when paired with honest uncertainty quantification.")
 ], font_size=15)
 
-set_notes(s14, 14, "Conclusion",
-          "In conclusion, the Box-Jenkins methodology successfully models monthly gold prices, providing an accurate, transparent, and well-calibrated 12-month forecast.")
+set_notes(s14, 14, "Conclusion", SPEAKER_NOTES[14])
 
 prs.save("presentation/gold_price_forecasting_presentation.pptx")
 with open("presentation/speaker_notes.md", "w") as f:
